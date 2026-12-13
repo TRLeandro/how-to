@@ -23,33 +23,33 @@ async function expectNoHorizontalOverflow(page: Page) {
   expect(hasOverflow).toBe(false);
 }
 
-test.describe("Sprint 2 — Mini-planilha interativa, catálogo buscável e 9 receitas", () => {
+test.describe("Sprint 2 — Mini-planilha interativa, catálogo buscável e 14 receitas", () => {
   test("catálogo Excel busca sem acento e em EN, filtra por nível/favoritas e exibe estados vazios com WCAG AA", async ({
     page,
   }) => {
     await page.goto("http://excel.localhost:3000/");
 
-    await expect(page.getByText("Mostrando 9 de 9 receitas")).toBeVisible();
+    await expect(page.getByText("Mostrando 14 de 14 receitas")).toBeVisible();
 
     const searchInput = page.getByLabel("O que você quer fazer no Excel?");
 
     // Busca sem acento ("media")
     await searchInput.fill("media");
-    await expect(page.getByText("Mostrando 1 de 9 receitas")).toBeVisible();
+    await expect(page.getByText("Mostrando 1 de 14 receitas")).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Como calcular a média no Excel" }),
     ).toBeVisible();
 
     // Busca em inglês case-insensitive ("AVERAGE")
     await searchInput.fill("AVERAGE");
-    await expect(page.getByText("Mostrando 1 de 9 receitas")).toBeVisible();
+    await expect(page.getByText("Mostrando 1 de 14 receitas")).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Como calcular a média no Excel" }),
     ).toBeVisible();
 
     // Busca por intenção ("travar")
     await searchInput.fill("travar");
-    await expect(page.getByText("Mostrando 1 de 9 receitas")).toBeVisible();
+    await expect(page.getByText("Mostrando 1 de 14 receitas")).toBeVisible();
     await expect(
       page.getByRole("heading", {
         name: "Como travar célula com $ (referência absoluta)",
@@ -67,11 +67,11 @@ test.describe("Sprint 2 — Mini-planilha interativa, catálogo buscável e 9 re
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Limpar busca" }).click();
-    await expect(page.getByText("Mostrando 9 de 9 receitas")).toBeVisible();
+    await expect(page.getByText("Mostrando 14 de 14 receitas")).toBeVisible();
 
     // Filtro por nível
     await page.getByRole("button", { name: "Primeiros Passos" }).click();
-    await expect(page.getByText("Mostrando 4 de 9 receitas")).toBeVisible();
+    await expect(page.getByText("Mostrando 4 de 14 receitas")).toBeVisible();
 
     // Filtro Favoritas sem favoritos
     await page.getByRole("button", { name: "Favoritas" }).click();
@@ -80,7 +80,7 @@ test.describe("Sprint 2 — Mini-planilha interativa, catálogo buscável e 9 re
     ).toBeVisible();
 
     await page.getByRole("button", { name: "Ver todas as receitas" }).click();
-    await expect(page.getByText("Mostrando 9 de 9 receitas")).toBeVisible();
+    await expect(page.getByText("Mostrando 14 de 14 receitas")).toBeVisible();
 
     await expectNoHorizontalOverflow(page);
     await expectNoSeriousA11yViolations(page);
@@ -148,7 +148,7 @@ test.describe("Sprint 2 — Mini-planilha interativa, catálogo buscável e 9 re
     await expect(somaCard.getByText("Favorita", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Favoritas" }).click();
-    await expect(page.getByText("Mostrando 1 de 9 receitas")).toBeVisible();
+    await expect(page.getByText("Mostrando 1 de 14 receitas")).toBeVisible();
     await expect(somaCard).toBeVisible();
   });
 
