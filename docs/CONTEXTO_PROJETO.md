@@ -1,6 +1,6 @@
 # Contexto Técnico do Projeto — How To
 
-**Última revisão:** 13/12/2026 — Sprint 2 (`HT-05` a `HT-09`) concluída localmente na branch `develop` (Pull Request aberto para `main`); ainda sem Sprints 3–4 nem deploy em produção.
+**Última revisão:** 13/12/2026 — Sprint 3 (`HT-10` a `HT-13`) concluída localmente na branch `develop` (Pull Request #3 aberto para `main`); ainda sem Sprint 4 (`HT-14`, `HT-16`) nem deploy em produção.
 
 > Requisitos e escopo em [PRD-how-to.md](PRD-how-to.md); regras de domínio em [REGRAS_NEGOCIO.md](REGRAS_NEGOCIO.md); decisões detalhadas em [docs/adr/](adr/).
 
@@ -37,16 +37,20 @@ As pastas vazias legadas (`data/`, `excel/`, `word/`) foram removidas no setup d
 
 ```text
 how-to/
-├── DESIGN.md                       # Sistema de Design Editorial e tokens WCAG AA
-├── README.md                       # Guia de setup local, subdomínios e scripts
+├── .env.example                    # Template de variáveis de ambiente (sem segredos)
+├── DESIGN.md                       # Sistema de Design Editorial e tokens WCAG AA (v1.2)
+├── README.md                       # Guia de setup local, subdomínios, .env e scripts
 ├── docs/                           # Especificação viva (SSOT), contratos, ADRs e sprints
 ├── src/
 │   ├── proxy.ts                    # Roteamento multi-subdomínio (rewrite para /s/[subdomain], redirects e bloqueio de /s/*)
 │   ├── app/
-│   │   ├── globals.css             # Tokens Light/Dark e escopos por subdomínio (neutral, emerald, royal, indigo)
+│   │   ├── globals.css             # Tokens Light/Dark, --backdrop e escopos por subdomínio (neutral, emerald, royal, indigo)
 │   │   ├── layout.tsx              # Fontes (Source Serif 4, Atkinson Hyperlegible Next, JetBrains Mono) e ThemeProvider
 │   │   ├── not-found.tsx           # Fallback 404 do portal
 │   │   ├── (hub)/page.tsx          # Portal raiz (How To)
+│   │   ├── api/
+│   │   │   ├── health/route.ts     # GET /api/health (status, timestamp, sem segredos)
+│   │   │   └── chat/route.ts       # POST /api/chat (OriginGuard, Zod .strict(), RateLimiter, GeminiLlmAdapter, RFC 7807)
 │   │   └── s/[subdomain]/          # Rotas internas reescritas pelo proxy por hostname (acesso direto bloqueado com 404)
 │   │       ├── layout.tsx
 │   │       ├── page.tsx            # Catálogo do subdomínio ativo (excel) ou página EM_BREVE (word, data)
@@ -56,7 +60,8 @@ how-to/
 │   │   ├── subdomains/             # SubdomainConfig público (public-registry.ts) vs server-only (server-registry.ts)
 │   │   ├── routing/                # resolveSubdomainRoute, buildSubdomainUrl, config de rootDomain/porta
 │   │   ├── recipes/                # Schemas Zod (Recipe, PlaygroundConfig), validator, registry e rótulos
-│   │   ├── storage/                # Persistência versionada em localStorage (theme, formulaLocale, favorites, completedRecipes, toRecipeStateKey)
+│   │   ├── chat/                   # Helper IA: RecipeHelperChat, SafeMarkdown, schema Zod, prompt-builder, llm-adapter, origin-guard, rate-limiter, problem-details
+│   │   ├── storage/                # Persistência versionada em localStorage (howto:user-state:v1 com fallback em memória RN-18)
 │   │   ├── theme/                  # Gerenciamento e persistência de tema Light/Dark/System
 │   │   └── ui/                     # SiteHeader, SubdomainCard, SubdomainThemeSync, ComingSoonView, ThemeToggle
 │   ├── modules/
@@ -64,20 +69,21 @@ how-to/
 │   │   └── excel/
 │   │       ├── engine/             # Motor puro de fórmulas PT-BR/EN sem eval (tokenizer, parser, normalize, functions, evaluator)
 │   │       ├── catalog/            # Busca e filtros do catálogo (search.ts)
-│   │       ├── recipes/            # 9 receitas iniciais (Primeiros Passos + Fórmulas Básicas) e registry validado por Zod
+│   │       ├── recipes/            # 14 receitas (4 Primeiros Passos, 5 Básicas, 5 Intermediárias) validadas por Zod
 │   │       └── components/         # SpreadsheetPlayground, cell-format.ts, ExcelCatalogView, RecipeView e animação passo a passo
 │   └── test/                       # Setup Vitest e mock de server-only para testes unitários
 └── tests/
     └── e2e/
         ├── sprint1.spec.ts         # Suíte Playwright multi-subdomínio + auditoria WCAG AA (Sprint 1)
-        └── sprint2.spec.ts         # Suíte Playwright da Sprint 2 (mini-planilha, busca, progresso local, 9 receitas e WCAG AA)
+        ├── sprint2.spec.ts         # Suíte Playwright da Sprint 2 (mini-planilha, busca, progresso local e WCAG AA)
+        └── helper-chat.spec.ts     # Suíte Playwright da Sprint 3 (5 receitas intermediárias, /api/health, Helper IA e WCAG AA)
 ```
 
-> **Previsto para Sprints 3–4 (ainda não implementado):** 5 receitas intermediárias do Excel (`HT-10`), Route Handlers `src/app/api/chat/route.ts` e `src/app/api/health/route.ts` com adapter Gemini + rate limit (Sprint 3), SEO (`sitemap.xml`/`robots.txt`/OG na Sprint 4) e módulos futuros `src/modules/word/` e `src/modules/data/` (Fases 2 e 3).
+> **Previsto para Sprint 4 e pós-MVP (ainda não implementado):** SEO e indexação (`sitemap.xml`, `robots.txt` e Open Graph em `HT-14`), configuração de domínio/DNS/deploy público (`HT-16`), além dos módulos futuros `src/modules/word/` e `src/modules/data/` (Fases 2 e 3).
 
 ## 4. Entregas Reais vs. Pendências
 
-### 4.1 Entregas Reais (em 13/12/2026 — Sprints 1 e 2 concluídas localmente)
+### 4.1 Entregas Reais (em 13/12/2026 — Sprints 1, 2 e 3 concluídas localmente)
 - **Especificação inicial (pré-Sprint 1):** PRD, Regras de Negócio, Casos de Uso, Histórias de Usuário, Contratos, OpenAPI 3.1, ADRs e Plano de Sprints em `docs/`.
 - **Sprint 1 (`HT-01` a `HT-04`):**
   - **`HT-01`:** setup Next.js 16 (`16.5.1`) + React 19 + TypeScript strict + Tailwind CSS v4 + ESLint + Vitest/RTL + Playwright + `@axe-core/playwright`; remoção das pastas vazias legadas (`data/`, `excel/`, `word/`).
@@ -90,16 +96,20 @@ how-to/
   - **`HT-07` / `HT-11` (adiantamento de persistência local) — Favoritos e receitas concluídas:** expansão de `src/core/storage/user-state.ts` (`howto:user-state:v1`) com `favorites`, `completedRecipes`, `toRecipeStateKey`, `toggleRecipeFavorite` e `markRecipeCompleted` (com fallback seguro em memória quando `localStorage` está indisponível).
   - **`HT-08` — Busca e filtros do catálogo:** módulo `src/modules/excel/catalog/search.ts` integrado ao `ExcelCatalogView` com busca normalizada (sem acentos/case) por título, aliases (`=SOMA`, `SUM`, `media`) e categoria, além de filtros por nível (`INICIANTE`, `INTERMEDIARIO`) e `FAVORITAS`.
   - **`HT-09` — 9 receitas iniciais (*Primeiros Passos* + *Fórmulas Básicas*):** além de `soma.ts`, adição de `celulas-e-intervalos.ts`, `formatar-moeda-porcentagem-data.ts`, `travar-celula-cifrao.ts`, `alca-preenchimento-e-atalhos.ts`, `operacoes-matematicas-basicas.ts`, `calcular-porcentagem.ts`, `media.ts` e `maximo-minimo-cont-valores.ts`, com validação de schema e verificação automatizada das soluções PT-BR/EN.
-- **Verificação automatizada após conclusão da Sprint 2 (branch `develop`):**
+- **Sprint 3 (`HT-10` a `HT-13`):**
+  - **`HT-10` — Catálogo intermediário do Excel (14 receitas no total):** adição das 5 receitas intermediárias em `src/modules/excel/recipes/` (`se-condicional`, `somase`, `cont-se`, `procv-procx`, `concat-juntar-textos`), somando **14 receitas** (4 *Primeiros Passos*, 5 *Básicas*, 5 *Intermediárias*), suporte ao operador `&` no avaliador (`src/modules/excel/engine/evaluator.ts`), remoção do selo provisório `"Chega na Sprint 3"` e ativação do filtro `"Intermediárias"` em `ExcelCatalogView` (com atualização aditiva autorizada em `docs/contracts/roteamento-e-receitas.md`).
+  - **`HT-11` — Consolidação da persistência local (`LocalUserState`):** endurecimento de `src/core/storage/user-state.ts` (`howto:user-state:v1`) preservando fallback em memória quando `localStorage` está bloqueado ou sem cota (`RN-18`) e mantendo o estado válido em escritas inválidas.
+  - **`HT-12` — Backend do Helper IA e Healthcheck:** implementação de `GET /api/health` (`src/app/api/health/route.ts`) e `POST /api/chat` (`src/app/api/chat/route.ts`) com validação Zod `.strict()` (`src/core/chat/schema.ts`), `OriginGuard` (`src/core/chat/origin-guard.ts`), `InMemoryRateLimiter` (`20/h` + `50/dia` com hash HMAC-SHA256 de IP e eviction LRU em `src/core/chat/rate-limiter.ts`), `buildRecipeHelperSystemPrompt` (`src/core/chat/prompt-builder.ts`), `GeminiLlmAdapter` `server-only` com timeout de 15s (`src/core/chat/llm-adapter.ts`) e respostas de erro RFC 7807 (`src/core/chat/problem-details.ts`), com degradação controlada `503` quando `GEMINI_API_KEY` não está configurada no ambiente e template `.env.example` na raiz.
+  - **`HT-13` — Interface do Helper IA (`RecipeHelperChat` + `SafeMarkdown`):** drawer/sheet acessível integrado à página de receita (`src/core/chat/recipe-helper-chat.tsx` e `src/modules/excel/components/recipe-view.tsx`) com `role="dialog"`, focus trap, fechamento por `Escape`/backdrop, nota transparente `RN-17`, renderização segura sem `dangerouslySetInnerHTML` (`src/core/chat/safe-markdown.tsx`), contador `X/600`, tratamento de erros RFC 7807 (`400`, `404`, `429`, `503` com *"Tentar novamente"*), testado com MSW no Vitest e Playwright E2E + `@axe-core/playwright`.
+- **Verificação automatizada após conclusão da Sprint 3 (branch `develop`):**
   - `npm run typecheck`: exit 0
   - `npm run lint`: exit 0
-  - `npm test -- --run`: 15 arquivos / 130 testes aprovados (`src/modules/excel/engine`: 42 testes; `src/core/recipes`: 10 testes)
-  - `npm run build`: exit 0
-  - `npm run test:e2e`: 28 testes Playwright aprovados (`desktop-chromium` `1280x800` e `mobile-chromium` `375x812`, 0 violações críticas ou sérias no `@axe-core/playwright`)
+  - `npm test -- --run`: 21 arquivos / 163 testes aprovados (incluindo suítes unitárias de `/api/health`, `/api/chat`, `RateLimiter`, `OriginGuard`, `GeminiLlmAdapter`, `SafeMarkdown`, `RecipeHelperChat` com MSW e validação das 14 receitas)
+  - `npm run build`: exit 0 (`next build` + verificação de que `GEMINI_API_KEY` não vaza no bundle `.next/static/`)
+  - `npm run test:e2e`: 40/40 testes Playwright aprovados (`desktop-chromium` `1280x800` e `mobile-chromium` `375x812`, 0 violações críticas ou sérias no `@axe-core/playwright`)
 
-### 4.2 Pendências Operacionais e Decisões em Aberto
-1. **Catálogo intermediário do Excel (`HT-10`, Sprint 3):** adicionar as 5 receitas intermediárias (`SE`, `CONT.SE`/`SOMASE`, `PROCV`/`PROCX`, `SEERRO` e `Limpar e organizar textos`).
-2. **Chave da Gemini API e Helper IA (`HT-12` / `HT-13`, Sprint 3):** gerar `GEMINI_API_KEY` no Google AI Studio e configurar exclusivamente como variável de ambiente server-side (nunca prefixada com `NEXT_PUBLIC_`), junto aos Route Handlers `/api/chat` e `/api/health`.
-3. **Backend de rate limit distribuído (Sprint 3):** decidir na Sprint 3 entre rate limit distribuído leve (ex.: Upstash Redis / Cloudflare KV no free tier) ou limitação em memória para validação inicial fechada, dado que ambientes serverless não compartilham memória entre instâncias.
-4. **SEO e indexação (`HT-14`, Sprint 4):** configurar `sitemap.xml`, `robots.txt` e metadados Open Graph por subdomínio/receita.
-5. **Domínio oficial, DNS e deploy em produção (`HT-16`, Sprint 4):** definir e apontar o domínio raiz (`NEXT_PUBLIC_ROOT_DOMAIN`), configurar DNS wildcard (`*.<dominio>`) no provedor de hospedagem (Vercel ou Cloudflare) e realizar o primeiro deploy público.
+### 4.2 Pendências Operacionais e Próximas Entregas
+1. **SEO e indexação (`HT-14`, Sprint 4):** configurar `sitemap.xml`, `robots.txt` e metadados Open Graph por subdomínio e por receita (`How to Excel`).
+2. **Domínio oficial, DNS e deploy em produção (`HT-16`, Sprint 4):** definir e apontar o domínio raiz (`NEXT_PUBLIC_ROOT_DOMAIN`), configurar DNS wildcard (`*.<dominio>`) no provedor de hospedagem (Vercel ou Cloudflare) e configurar a variável server-side `GEMINI_API_KEY` no ambiente de produção para ativar respostas reais do Helper IA no primeiro deploy público.
+3. **Evolução eventual de rate limit distribuído (pós-MVP / escala serverless):** na Sprint 3 o controle de cota (`20/h` + `50/dia` por hash HMAC de IP) opera em memória (`InMemoryRateLimiter` com eviction LRU); caso o deploy em produção opere com múltiplas instâncias serverless concorrentes e tráfego elevado, avaliar migração do `RateLimiter` para store distribuído leve (ex.: Upstash Redis ou Cloudflare KV).
+4. **Expansão de subdomínios futuros (Fases 2 e 3):** implementar os módulos `How to Word` (`src/modules/word/`) e `How to Data` (`src/modules/data/`, com visualizador de estruturas de dados e sandbox SQL no navegador), mantendo as 14 receitas já publicadas no `How to Excel` (*Primeiros Passos*, *Básicas* e as 5 *Intermediárias*: `se-condicional`, `somase`, `cont-se`, `procv-procx`, `concat-juntar-textos`).
