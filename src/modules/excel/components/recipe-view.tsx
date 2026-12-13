@@ -1,26 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import {
   ArrowLeft,
+  Bookmark,
   CheckCircle2,
-  Eye,
   HelpCircle,
-  Lightbulb,
   MessageSquare,
 } from "lucide-react";
 import { LEVEL_LABELS } from "@/core/recipes/labels";
 import type { Recipe } from "@/core/recipes/schema";
 import {
-  getStoredFormulaLocale,
+  getServerUserStateSnapshot,
+  getUserStateSnapshot,
   subscribeUserState,
+  toggleRecipeFavorite,
+  toRecipeStateKey,
   writeStoredFormulaLocale,
   type FormulaLocale,
+  type LocalUserState,
 } from "@/core/storage/user-state";
 import { RecipeAnimationPlayer } from "./recipe-animation-player";
 import { RecipeCommonErrors } from "./recipe-common-errors";
-import { SpreadsheetGridPreview } from "./spreadsheet-grid-preview";
+import { SpreadsheetPlayground } from "./spreadsheet-playground";
 
 interface RecipeViewProps {
   recipe: Recipe;
@@ -28,17 +31,23 @@ interface RecipeViewProps {
 }
 
 export function RecipeView({ recipe, categoryLabel }: RecipeViewProps) {
-  const locale = useSyncExternalStore<FormulaLocale>(
+  const userState = useSyncExternalStore<LocalUserState>(
     subscribeUserState,
-    getStoredFormulaLocale,
-    () => "pt-BR",
+    getUserStateSnapshot,
+    getServerUserStateSnapshot,
   );
 
-  const [visibleHintsCount, setVisibleHintsCount] = useState(0);
-  const [showSolution, setShowSolution] = useState(false);
+  const locale = userState.formulaLocale;
+  const recipeKey = toRecipeStateKey(recipe.subdomain, recipe.slug);
+  const isFavorite = userState.favorites.includes(recipeKey);
+  const isCompleted = userState.completedRecipes.includes(recipeKey);
 
   const handleSelectLocale = (nextLocale: FormulaLocale) => {
     writeStoredFormulaLocale(nextLocale);
+  };
+
+  const handleToggleFavorite = () => {
+    toggleRecipeFavorite(recipeKey);
   };
 
   const syntaxText = recipe.explanation.syntax
@@ -49,18 +58,6 @@ export function RecipeView({ recipe, categoryLabel }: RecipeViewProps) {
 
   const spreadsheetPlayground =
     recipe.playground.type === "spreadsheet" ? recipe.playground : null;
-
-  const quickTokens = spreadsheetPlayground
-    ? locale === "pt-BR"
-      ? spreadsheetPlayground.mobileQuickTokensPtBR
-      : spreadsheetPlayground.mobileQuickTokensEnUS
-    : [];
-
-  const solutionText = spreadsheetPlayground
-    ? locale === "pt-BR"
-      ? spreadsheetPlayground.solution.ptBR
-      : spreadsheetPlayground.solution.enUS
-    : "";
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
@@ -93,37 +90,70 @@ export function RecipeView({ recipe, categoryLabel }: RecipeViewProps) {
             <span className="rounded-full border border-border bg-surface-elevated px-3 py-1 text-xs font-medium text-text-muted">
               {LEVEL_LABELS[recipe.level]}
             </span>
+            {isCompleted ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-border bg-success-soft px-3 py-1 text-xs font-semibold text-success">
+                <CheckCircle2
+                  className="h-3.5 w-3.5 shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>Praticada</span>
+              </span>
+            ) : null}
           </div>
 
-          <div
-            role="group"
-            aria-label="Idioma da fórmula"
-            className="inline-flex rounded-[var(--radius-control)] border border-border bg-surface-elevated p-1"
-          >
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={() => handleSelectLocale("pt-BR")}
-              aria-pressed={locale === "pt-BR"}
-              className={`transition-editorial min-h-11 min-w-14 cursor-pointer rounded-[8px] px-3 text-xs font-semibold ${
-                locale === "pt-BR"
-                  ? "bg-accent text-accent-contrast"
-                  : "text-text-muted hover:text-text"
+              onClick={handleToggleFavorite}
+              aria-pressed={isFavorite}
+              className={`transition-editorial inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border px-3.5 text-xs font-semibold ${
+                isFavorite
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-border bg-surface text-text-muted hover:border-border-strong hover:text-text"
               }`}
             >
-              PT-BR
+              <Bookmark
+                className="h-4 w-4 shrink-0"
+                strokeWidth={1.75}
+                fill={isFavorite ? "currentColor" : "none"}
+                aria-hidden="true"
+              />
+              <span>
+                {isFavorite ? "Remover dos favoritos" : "Favoritar receita"}
+              </span>
             </button>
-            <button
-              type="button"
-              onClick={() => handleSelectLocale("en-US")}
-              aria-pressed={locale === "en-US"}
-              className={`transition-editorial min-h-11 min-w-14 cursor-pointer rounded-[8px] px-3 text-xs font-semibold ${
-                locale === "en-US"
-                  ? "bg-accent text-accent-contrast"
-                  : "text-text-muted hover:text-text"
-              }`}
+
+            <div
+              role="group"
+              aria-label="Idioma da fórmula"
+              className="inline-flex rounded-[var(--radius-control)] border border-border bg-surface-elevated p-1"
             >
-              EN
-            </button>
+              <button
+                type="button"
+                onClick={() => handleSelectLocale("pt-BR")}
+                aria-pressed={locale === "pt-BR"}
+                className={`transition-editorial min-h-11 min-w-14 cursor-pointer rounded-[8px] px-3 text-xs font-semibold ${
+                  locale === "pt-BR"
+                    ? "bg-accent text-accent-contrast"
+                    : "text-text-muted hover:text-text"
+                }`}
+              >
+                PT-BR
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectLocale("en-US")}
+                aria-pressed={locale === "en-US"}
+                className={`transition-editorial min-h-11 min-w-14 cursor-pointer rounded-[8px] px-3 text-xs font-semibold ${
+                  locale === "en-US"
+                    ? "bg-accent text-accent-contrast"
+                    : "text-text-muted hover:text-text"
+                }`}
+              >
+                EN
+              </button>
+            </div>
           </div>
         </div>
 
@@ -203,136 +233,14 @@ export function RecipeView({ recipe, categoryLabel }: RecipeViewProps) {
       {/* Bloco 2 — Animação Passo a Passo das Células */}
       <RecipeAnimationPlayer animation={recipe.animation} locale={locale} />
 
-      {/* Bloco 3 — Prévia Estruturada da Mini-Planilha (Sprint 2) */}
+      {/* Bloco 3 — Mini-Planilha Interativa */}
       {spreadsheetPlayground ? (
-        <section
-          aria-labelledby="playground-heading"
-          className="space-y-5 border-b border-border py-8"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2
-              id="playground-heading"
-              className="font-serif text-[clamp(1.375rem,1.15rem+0.8vw,1.75rem)] font-semibold tracking-[-0.015em] text-text"
-            >
-              Mini-planilha do desafio
-            </h2>
-            <span className="rounded-full border border-border bg-accent-soft px-3 py-1 text-xs font-medium text-accent">
-              Motor interativo na Sprint 2
-            </span>
-          </div>
-
-          <p className="editorial-measure text-base text-text">
-            {spreadsheetPlayground.prompt}
-          </p>
-
-          <div className="rounded-[var(--radius-card)] border border-border bg-surface p-4 sm:p-5">
-            <div className="overflow-hidden rounded-[var(--radius-control)] border border-border">
-              <SpreadsheetGridPreview
-                mode="challenge"
-                columns={spreadsheetPlayground.columns}
-                rows={spreadsheetPlayground.rows}
-                cells={spreadsheetPlayground.cells}
-                activeTargetCell={spreadsheetPlayground.targetCell}
-              />
-            </div>
-
-            <div className="mt-4 space-y-3">
-              <div>
-                <p className="text-xs font-medium text-text-muted">
-                  Atalhos rápidos previstos no celular (
-                  {locale === "pt-BR" ? "PT-BR" : "EN"}):
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {quickTokens.map((token) => (
-                    <span
-                      key={token}
-                      className="inline-flex min-h-9 items-center rounded-md border border-border bg-surface-elevated px-2.5 font-mono text-xs font-semibold text-text"
-                    >
-                      {token}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setVisibleHintsCount((prev) =>
-                      prev < spreadsheetPlayground.hints.length ? prev + 1 : 0,
-                    )
-                  }
-                  className="transition-editorial inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border border-border bg-surface-elevated px-3.5 text-sm font-medium text-text hover:border-border-strong"
-                >
-                  <Lightbulb
-                    className="h-4 w-4 text-warning"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {visibleHintsCount === 0
-                      ? "Ver dica"
-                      : visibleHintsCount < spreadsheetPlayground.hints.length
-                        ? "Próxima dica"
-                        : "Ocultar dicas"}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowSolution((prev) => !prev)}
-                  className="transition-editorial inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border border-border bg-surface px-3.5 text-sm font-medium text-text-muted hover:border-border-strong hover:text-text"
-                >
-                  <Eye
-                    className="h-4 w-4"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {showSolution ? "Ocultar gabarito" : "Ver gabarito"}
-                  </span>
-                </button>
-              </div>
-
-              {visibleHintsCount > 0 ? (
-                <ul className="space-y-2 rounded-[var(--radius-control)] border border-border bg-warning-soft p-4 text-sm text-text">
-                  {spreadsheetPlayground.hints
-                    .slice(0, visibleHintsCount)
-                    .map((hint, idx) => (
-                      <li key={hint}>
-                        <strong className="font-semibold text-warning">
-                          Dica {idx + 1}:
-                        </strong>{" "}
-                        {hint}
-                      </li>
-                    ))}
-                </ul>
-              ) : null}
-
-              {showSolution ? (
-                <div className="rounded-[var(--radius-control)] border border-border bg-success-soft p-4 text-sm text-text">
-                  <span className="font-semibold text-success">
-                    Fórmula esperada ({locale === "pt-BR" ? "PT-BR" : "EN"}):{" "}
-                  </span>
-                  <code className="font-mono font-semibold text-text">
-                    {solutionText}
-                  </code>
-                </div>
-              ) : null}
-
-              <p className="rounded-[var(--radius-control)] border border-border bg-accent-soft px-4 py-3 text-sm text-text">
-                <strong>Aviso transparente:</strong> na Sprint 1 esta grade
-                mostra a estrutura protegida do desafio (células bloqueadas vs.
-                célula-alvo{" "}
-                <code className="font-mono">
-                  {spreadsheetPlayground.targetCell}
-                </code>
-                ). A digitação direta na célula com avaliação automática
-                PT-BR/EN entra na Sprint 2.
-              </p>
-            </div>
-          </div>
-        </section>
+        <SpreadsheetPlayground
+          key={recipeKey}
+          recipeKey={recipeKey}
+          challenge={spreadsheetPlayground}
+          locale={locale}
+        />
       ) : null}
 
       {/* Erros comuns (RN-06) */}

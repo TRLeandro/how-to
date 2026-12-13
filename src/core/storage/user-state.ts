@@ -28,6 +28,9 @@ export const DEFAULT_USER_STATE: LocalUserState = {
 
 const listeners = new Set<() => void>();
 let memoryFallbackState: LocalUserState = DEFAULT_USER_STATE;
+let cachedRawJson: string | null | undefined;
+let cachedSnapshot: LocalUserState = DEFAULT_USER_STATE;
+let storageWriteBlocked = false;
 
 function notifyListeners(): void {
   for (const listener of listeners) {
@@ -46,6 +49,7 @@ export function subscribeUserState(listener: () => void): () => void {
 
   const handleStorage = (event: StorageEvent) => {
     if (event.key === USER_STATE_STORAGE_KEY || event.key === null) {
+      cachedRawJson = undefined;
       listener();
     }
   };
@@ -70,7 +74,21 @@ export function readLocalUserState(): LocalUserState {
     return memoryFallbackState;
   }
 
+  if (storageWriteBlocked) {
+    if (raw !== null) {
+      cachedSnapshot = memoryFallbackState;
+      return memoryFallbackState;
+    }
+    storageWriteBlocked = false;
+  }
+
+  if (raw === cachedRawJson) {
+    return cachedSnapshot;
+  }
+
   if (!raw) {
+    cachedRawJson = raw;
+    cachedSnapshot = DEFAULT_USER_STATE;
     memoryFallbackState = DEFAULT_USER_STATE;
     return DEFAULT_USER_STATE;
   }
@@ -79,16 +97,30 @@ export function readLocalUserState(): LocalUserState {
     const parsedJson: unknown = JSON.parse(raw);
     const parsedState = localUserStateSchema.safeParse(parsedJson);
     if (!parsedState.success) {
+      cachedRawJson = raw;
+      cachedSnapshot = DEFAULT_USER_STATE;
       memoryFallbackState = DEFAULT_USER_STATE;
       return DEFAULT_USER_STATE;
     }
 
+    cachedRawJson = raw;
+    cachedSnapshot = parsedState.data;
     memoryFallbackState = parsedState.data;
-    return parsedState.data;
+    return cachedSnapshot;
   } catch {
+    cachedRawJson = raw;
+    cachedSnapshot = DEFAULT_USER_STATE;
     memoryFallbackState = DEFAULT_USER_STATE;
     return DEFAULT_USER_STATE;
   }
+}
+
+export function getUserStateSnapshot(): LocalUserState {
+  return readLocalUserState();
+}
+
+export function getServerUserStateSnapshot(): LocalUserState {
+  return DEFAULT_USER_STATE;
 }
 
 export function writeLocalUserState(
@@ -105,17 +137,20 @@ export function writeLocalUserState(
 
   const validated = localUserStateSchema.safeParse(candidate);
   const nextState = validated.success ? validated.data : DEFAULT_USER_STATE;
+  const serialized = JSON.stringify(nextState);
 
   memoryFallbackState = nextState;
+  cachedSnapshot = nextState;
+  cachedRawJson = serialized;
 
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(
-        USER_STATE_STORAGE_KEY,
-        JSON.stringify(nextState),
-      );
+      window.localStorage.setItem(USER_STATE_STORAGE_KEY, serialized);
+      storageWriteBlocked = false;
     } catch {
       // RN-18: degradação segura se localStorage estiver bloqueado ou com cota excedida
+      storageWriteBlocked = true;
+      cachedRawJson = undefined;
     }
   }
 
@@ -129,4 +164,29 @@ export function getStoredFormulaLocale(): FormulaLocale {
 
 export function writeStoredFormulaLocale(locale: FormulaLocale): void {
   writeLocalUserState({ formulaLocale: locale });
+}
+
+export function toRecipeStateKey(subdomain: string, slug: string): string {
+  return `${subdomain}:${slug}`;
+}
+
+export function toggleRecipeFavorite(recipeKey: string): LocalUserState {
+  const current = readLocalUserState();
+  const exists = current.favorites.includes(recipeKey);
+  const nextFavorites = exists
+    ? current.favorites.filter((key) => key !== recipeKey)
+    : [...current.favorites, recipeKey];
+
+  return writeLocalUserState({ favorites: nextFavorites });
+}
+
+export function markRecipeCompleted(recipeKey: string): LocalUserState {
+  const current = readLocalUserState();
+  if (current.completedRecipes.includes(recipeKey)) {
+    return current;
+  }
+
+  return writeLocalUserState({
+    completedRecipes: [...current.completedRecipes, recipeKey],
+  });
 }

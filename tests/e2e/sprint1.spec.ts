@@ -58,7 +58,11 @@ test.describe("Sprint 1 — Fluxos críticos, roteamento multi-subdomínio e a11
     await expectNoHorizontalOverflow(page);
     await expectNoSeriousA11yViolations(page);
 
-    await page.getByRole("link", { name: /Abrir receita/i }).click();
+    await page
+      .locator("article")
+      .filter({ hasText: "Como somar uma coluna no Excel" })
+      .getByRole("link", { name: /Abrir receita/i })
+      .click();
     await expect(page).toHaveURL("http://excel.localhost:3000/receitas/soma");
 
     await expect(

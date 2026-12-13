@@ -1,5 +1,5 @@
-import { Lock } from "lucide-react";
 import type { SpreadsheetCell } from "@/core/recipes/schema";
+import { formatCellValue, isNumericCell } from "./cell-format";
 
 interface SpreadsheetGridPreviewProps {
   columns: string[];
@@ -9,41 +9,6 @@ interface SpreadsheetGridPreviewProps {
   activeTargetCell?: string;
   formulaPreview?: string | null;
   resultPreview?: string;
-  mode: "animation" | "challenge";
-}
-
-function formatCellValue(cell: SpreadsheetCell): string {
-  if (cell.raw === "") {
-    return "";
-  }
-
-  if (typeof cell.raw === "number") {
-    switch (cell.displayFormat) {
-      case "currency-brl":
-        return new Intl.NumberFormat("pt-BR", {
-          style: "currency",
-          currency: "BRL",
-        }).format(cell.raw);
-      case "percent":
-        return `${(cell.raw * 100).toLocaleString("pt-BR")}%`;
-      default:
-        return cell.raw.toLocaleString("pt-BR");
-    }
-  }
-
-  return String(cell.raw);
-}
-
-function isNumericCell(cell: SpreadsheetCell | undefined): boolean {
-  if (!cell) {
-    return false;
-  }
-  return (
-    typeof cell.raw === "number" ||
-    cell.displayFormat === "currency-brl" ||
-    cell.displayFormat === "number" ||
-    cell.displayFormat === "percent"
-  );
 }
 
 export function SpreadsheetGridPreview({
@@ -54,13 +19,15 @@ export function SpreadsheetGridPreview({
   activeTargetCell,
   formulaPreview = null,
   resultPreview,
-  mode,
 }: SpreadsheetGridPreviewProps) {
   const cellMap = new Map(cells.map((cell) => [cell.address, cell]));
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[300px] border-collapse text-sm">
+      <table
+        aria-label="Prévia animada da planilha"
+        className="w-full min-w-[300px] border-collapse text-sm"
+      >
         <thead>
           <tr className="bg-surface-elevated text-text-muted">
             <th
@@ -96,41 +63,6 @@ export function SpreadsheetGridPreview({
                   const cell = cellMap.get(address);
                   const isHighlighted = highlightedCells.includes(address);
                   const isTarget = activeTargetCell === address;
-
-                  if (mode === "challenge") {
-                    const isLocked = cell?.locked ?? true;
-                    return (
-                      <td
-                        key={address}
-                        className={`border-b border-r border-border px-3 py-2.5 last:border-r-0 ${
-                          isTarget
-                            ? "bg-accent-soft/70 ring-2 ring-[var(--cell-target)] ring-inset"
-                            : "bg-surface"
-                        } ${
-                          isNumericCell(cell)
-                            ? "tabular-nums text-right"
-                            : "text-left"
-                        }`}
-                      >
-                        {isTarget ? (
-                          <span className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-accent">
-                            <span>Célula {address} (alvo)</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-text">
-                            {isLocked ? (
-                              <Lock
-                                className="h-3 w-3 shrink-0 text-text-muted/60"
-                                strokeWidth={1.75}
-                                aria-hidden="true"
-                              />
-                            ) : null}
-                            <span>{cell ? formatCellValue(cell) : ""}</span>
-                          </span>
-                        )}
-                      </td>
-                    );
-                  }
 
                   let displayValue = cell ? formatCellValue(cell) : "";
                   if (isTarget) {

@@ -5,7 +5,7 @@ Plataforma educacional interativa estruturada como **aplicação web única mult
 ## Arquitetura Multi-Subdomínio
 
 - **`http://localhost:3000` (Hub — `How To`)**: portal central de apresentação e navegação entre os subdomínios.
-- **`http://excel.localhost:3000` (`How to Excel`)**: subdomínio ativo piloto do MVP (receitas e prática de planilhas em PT-BR e EN).
+- **`http://excel.localhost:3000` (`How to Excel`)**: subdomínio ativo piloto do MVP, com motor de planilhas client-side em PT-BR/EN sem `eval`, mini-planilha interativa (com barra de atalhos ao toque no mobile), catálogo buscável/filtrável e **9 receitas iniciais** (*Primeiros Passos* e *Fórmulas Básicas*).
 - **`http://word.localhost:3000` (`How to Word`)**: página *Em breve* (reservado para a Fase 2).
 - **`http://data.localhost:3000` (`How to Data`)**: página *Em breve* (reservado para a Fase 3).
 
@@ -16,6 +16,7 @@ O roteamento por subdomínio é resolvido em [`src/proxy.ts`](src/proxy.ts) via 
 - **Framework:** Next.js 16 (App Router) + React 19 + TypeScript (`strict`)
 - **Estilização:** Tailwind CSS v4 + Design System editorial próprio (tokens Light/Dark e acentos por subdomínio)
 - **Validação & Schemas:** Zod v4
+- **Motor de Planilhas (`Excel`):** avaliador puro de fórmulas client-side em TypeScript sem `eval` (suporte a `PT-BR` e `EN`, separadores `;`/`,`, intervalos e diagnóstico pedagógico de erros)
 - **Ícones & Fontes:** `lucide-react` + `next/font/google` (`Source Serif 4`, `Atkinson Hyperlegible Next`, `JetBrains Mono`)
 - **Testes Unitários e de Componentes:** Vitest + React Testing Library + `jsdom`
 - **Testes E2E e Acessibilidade:** Playwright + `@axe-core/playwright` (WCAG 2.1 AA)
@@ -63,6 +64,9 @@ npm run lint
 
 # Testes unitários e de componentes (Vitest)
 npm test -- --run
+
+# Testes unitários focados no motor de fórmulas do Excel
+npm test -- --run src/modules/excel/engine
 
 # Build de produção Next.js
 npm run build

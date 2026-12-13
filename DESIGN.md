@@ -1,8 +1,8 @@
 # DESIGN.md — Sistema de Design Editorial do How To
 
-**Versão:** 1.0 (Sprint 1)  
+**Versão:** 1.1 (Sprint 1 + Sprint 2)  
 **Última atualização:** 13/12/2026  
-**Fontes de verdade alinhadas:** [PRD-how-to.md](docs/PRD-how-to.md), [REGRAS_NEGOCIO.md](docs/REGRAS_NEGOCIO.md) (`RN-02`, `RN-03`, `RN-07`, `RNF-03`, `RNF-04`) e [plano-mvp-sprints.md](docs/sprints/plano-mvp-sprints.md) (`HT-03`, `HT-04`).
+**Fontes de verdade alinhadas:** [PRD-how-to.md](docs/PRD-how-to.md), [REGRAS_NEGOCIO.md](docs/REGRAS_NEGOCIO.md) (`RN-02`, `RN-03`, `RN-05`, `RN-07`–`RN-13`, `RNF-03`, `RNF-04`), [UC2.1](docs/casos-de-uso/rf-2/caso_de_uso_uc2.1.md), [UC4.1](docs/casos-de-uso/rf-4/caso_de_uso_uc4.1.md) e [plano-mvp-sprints.md](docs/sprints/plano-mvp-sprints.md) (`HT-03`, `HT-04`, `HT-06`, `HT-08`).
 
 ---
 
@@ -165,7 +165,82 @@ Definir no `src/app/layout.tsx` via `next/font/google`, expondo as três variáv
 
 ---
 
-## 6. Checklist de Verificação Visual para Componentes (Sprint 1+)
+## 6. Especificação Visual da Sprint 2 — Interatividade e Descoberta (`HT-06`, `HT-08`)
+
+Na Sprint 2, as duas superfícies principais do **`How to Excel`** (`excel`, tema `emerald`) deixam de ser prévias estáticas e passam a operar em modo **Operate** dentro da página editorial (**Read**), preservando o conceito de *caderno técnico de bancada* sem perder familiaridade com o Excel nem intimidar iniciantes.
+
+### 6.1 Mini-Planilha Interativa (`SpreadsheetPlayground` — `HT-06`, `RF-04`, `UC4.1`)
+
+O bloco substitui a prévia estática dentro de um único contêiner `--surface` com borda `1px solid var(--border)` e `rounded-[var(--radius-card)]` (sem cartões aninhados nem sombras pesadas). No topo do bloco, exibe o título editorial `Mini-planilha do desafio`, indicação discreta do idioma ativo (`PT-BR` / `EN`) e o enunciado curto do exercício (`editorial-measure`).
+
+#### A. Anatomia da Barra de Fórmulas
+Possui aparência limpa e familiar acima da grade, sobre faixa `--surface-elevated` com divisor inferior `1px solid var(--border)`:
+1. **Badge do endereço ativo:** caixa compacta em `--surface`, borda `1px solid var(--border-strong)`, `rounded-[8px]`, fonte **`JetBrains Mono`** (`font-mono text-xs font-semibold text-text`), exibindo a célula selecionada (ex.: `B6`), com texto alternativo acessível para leitores de tela (ex.: `"Célula ativa B6"`).
+2. **Prefixo `fx`:** rótulo não-editável em `JetBrains Mono` (`font-mono text-xs font-semibold text-text-muted`, `aria-hidden="true"`), separando o endereço da entrada da fórmula.
+3. **Campo de entrada de fórmula:** `<input type="text">` com `font-mono text-sm sm:text-base`, fundo `--surface`, texto `--text`, borda `1px solid var(--border-strong)` e contraste ≥ `4.5:1` também no placeholder (ex.: `Digite a fórmula, ex.: =SOMA(B2:B5)`). Deve configurar `autoCapitalize="characters"`, `autoCorrect="off"` e `spellCheck={false}` para não interferir na digitação no celular, além de foco nítido (`:focus-visible` com `--focus-ring`).
+4. **Botão primário `Aplicar` + tecla `Enter`:** botão sólido em `--accent` com texto `--accent-contrast` (`hover:bg-accent-hover`), altura mínima **`min-h-11` (`44px`)** e rótulo explícito `Aplicar` (nunca apenas ícone). Pressionar `Enter` dentro do campo executa a mesma ação de envio sem exigir clique adicional. Em `375px`, o grupo barra de entrada + botão `Aplicar` quebra de forma limpa sem gerar rolagem horizontal.
+
+#### B. Estados Visuais das Células na Grade
+A tabela preserva alinhamento à esquerda para rótulos textuais, alinhamento à direita com `tabular-nums` para valores numéricos/monetários e cabeçalhos `A`, `B`... / `1`, `2`... em `--surface-elevated`:
+
+| Estado da Célula | Tokens & Estilo | Comportamento & Acessibilidade |
+| :--- | :--- | :--- |
+| **`locked` (Leitura protegida)** | Fundo `--surface`, texto `--text`, ícone discreto `Lock` (`12px`, `strokeWidth={1.75}`, `text-text-muted/60`). | Protegida contra edição (`RN-10`). Ao ser clicada/acionada, mantém os dados intactos e exibe aviso discreto abaixo da grade (`aria-live="polite"`) apontando qual é a célula editável do exercício (ex.: *"Célula protegida. Use a célula **B6** para digitar sua fórmula."*). |
+| **Editável selecionada (Alvo)** | Fundo `--accent-soft/60` (ou `--surface` quando preenchida), anel interno `ring-2 ring-[var(--cell-target)] ring-inset`, texto/placeholder em `JetBrains Mono`. | Clicar ou ativar via teclado foca o campo da barra de fórmulas com o endereço ativo atualizado (`B6`). |
+| **Calculada com sucesso** | Fundo `--success-soft`, anel interno `ring-2 ring-[var(--success)] ring-inset`, texto em `--success` / `--text` (`font-semibold tabular-nums`). | Exibe o valor formatado calculado pela fórmula (ex.: `R$ 150,00`) e marca o desafio como concluído sem efeitos festivos exagerados. |
+| **Erro de planilha** | Fundo `--danger-soft`, anel interno `ring-2 ring-[var(--danger)] ring-inset`, código em `JetBrains Mono` (`font-semibold text-danger`). | Exibe o código padrão (`#NOME?`, `#VALOR!`, `#DIV/0!`, `#REF!`, `#N/D`) na célula e aciona imediatamente o diagnóstico pedagógico em PT-BR (`RN-12`) abaixo da grade. |
+
+#### C. Barra de Atalhos ao Toque (`mobileQuickTokens`)
+- Posicionada próxima à barra de fórmulas e à grade (sempre acessível sem rolagem extra no fluxo da bancada), carregando `mobileQuickTokensPtBR` ou `mobileQuickTokensEnUS` conforme o idioma selecionado na receita (ex.: `=`, `SOMA(`, `:`, `;`, `)` em PT-BR; `=`, `SUM(`, `:`, `,`, `)` em EN).
+- **Conforto em `375px` (`RNF-04`):** cada token é um `<button type="button">` com **`min-h-11` (`44px`)**, `min-w-11`, `font-mono text-xs sm:text-sm font-semibold`, fundo `--surface-elevated`, borda `1px solid var(--border)` (`hover:border-border-strong`, `active:bg-accent-soft`).
+- **Wrap limpo:** o contêiner usa `flex flex-wrap gap-2` para que os botões quebrem naturalmente em múltiplas linhas no viewport `360px`/`375px`, **proibindo** rolagem horizontal presa ou corte de tokens.
+- Ao acionar um chip, o token é inserido na posição atual do cursor na barra de fórmulas e o foco retorna ao campo de entrada.
+
+#### D. Faixas de Feedback, Dicas Progressivas, Gabarito e Ações Secundárias
+- **Faixa única de resultado do desafio (`role="status"`, `aria-live="polite"`):** utiliza sempre borda uniforme de `1px` (nunca `border-left` grosso) e ícone `lucide-react` (`strokeWidth={1.75}`):
+  - **`COMPLETED`:** fundo `--success-soft`, borda `1px solid var(--border)`, ícone `CheckCircle2` e texto em `--success` + `--text` confirmando que a fórmula está correta e que a receita foi registrada como praticada.
+  - **`HARDCODED_VALUE` (`RN-11`):** fundo `--warning-soft`, borda `1px solid var(--border)`, ícone `AlertTriangle` e texto em `--warning` + `--text` reconhecendo que o número final está certo, mas orientando a digitar uma fórmula começando com `=` para calcular automaticamente.
+  - **`WRONG_RESULT`:** fundo `--warning-soft`, borda `1px solid var(--border)`, ícone `HelpCircle` / `AlertCircle`, informando de forma construtiva que a fórmula foi executada, porém o resultado não atende ao enunciado (ex.: intervalo incompleto ou função diferente da pedida).
+  - **`ERROR` (`RN-12`):** fundo `--danger-soft`, borda `1px solid var(--border)`, ícone `AlertCircle` e texto em `--danger` + `--text` exibindo o código do Excel (`#NOME?`, `#VALOR!`, `#DIV/0!`, `#REF!`, `#N/D`) seguido do diagnóstico pedagógico em português cotidiano e instrução prática de correção.
+- **Dicas progressivas:** botão secundário (`min-h-11`, `--surface-elevated`, ícone `Lightbulb` em `--warning`) com rótulos `Ver dica` → `Próxima dica` → `Ocultar dicas`, revelando passo a passo os itens de `hints[]` em painel `--warning-soft` com borda `1px` sem preencher a célula.
+- **Gabarito sob demanda:** botão terciário discreto (`min-h-11`, `--surface`, ícone `Eye`) `Ver gabarito` / `Ocultar gabarito`, exibindo `solution.ptBR` ou `solution.enUS` em faixa `--success-soft` com `JetBrains Mono` apenas mediante solicitação explícita.
+- **Separação visual entre `Reiniciar planilha` e `Favoritar receita`:**
+  - **`Reiniciar planilha`** (`RN-13`, ícone `RotateCcw`, `min-h-11`): ação de restauração da grade posicionada em grupo utilitário próprio (separada visualmente do botão primário `Aplicar`, alinhada à extremidade oposta ou em faixa secundária discreta `--surface` com `text-text-muted hover:text-text`).
+  - **`Favoritar receita`** (`Bookmark` ou `Star`, `min-h-11`): ação de preferência pessoal do usuário localizada exclusivamente no cabeçalho da página da receita (junto ao título/seletor `PT-BR | EN`), **nunca** misturada à barra de ferramentas da mini-planilha.
+
+---
+
+### 6.2 Catálogo Buscável e Filtrável (`ExcelCatalogView` — `HT-08`, `RF-02`, `UC2.1`, `RN-05`)
+
+#### A. Campo de Busca em Destaque (`type="search"`)
+- Rótulo explícito acima do campo (`label` visível ligado via `htmlFor`, ex.: *"O que você quer fazer no Excel?"*), nunca substituído apenas por placeholder.
+- Input `<input type="search">` com altura mínima confortável (`min-h-11` / `48px`), fundo `--surface`, borda `1px solid var(--border-strong)`, `rounded-[var(--radius-control)]`, ícone `Search` (`lucide-react`, `strokeWidth={1.75}`, `text-text-muted`) à esquerda e foco nítido (`--focus-ring`).
+- **Botão limpar (`X`):** exibido condicionalmente quando há termo digitado, com alvo de toque `min-h-11 min-w-11` (`44px`), ícone `X` e `aria-label="Limpar busca"`. O botão nativo de cancelar do navegador (`::-webkit-search-cancel-button`) é desabilitado no CSS base para evitar ícones duplicados.
+- **Placeholder orientativo em português cotidiano:** exemplos concretos de busca (`"Ex.: somar coluna, média, porcentagem, travar célula, PROCV"`), com `--text-muted` e `opacity: 1` garantindo contraste ≥ `4.5:1`.
+
+#### B. Chips de Filtro e Contador Acessível
+- Faixa de chips em `flex flex-wrap gap-2` (`role="group"`, `aria-label="Filtrar receitas"`) sem rolagem horizontal em `360px` / `375px`: `Todas`, `Primeiros Passos`, `Básicas` *(além de `Intermediárias` conforme publicação)* e `Favoritas` (com ícone discreto `Bookmark` ou `Star`).
+- Cada chip tem altura mínima **`min-h-11` (`44px`)**, `rounded-full`, borda `1px` e atributo **`aria-pressed`** explícito:
+  - **Ativo (`aria-pressed="true"`):** fundo `--accent`, texto `--accent-contrast`, borda `1px solid var(--accent)`.
+  - **Inativo (`aria-pressed="false"`):** fundo `--surface`, texto `--text-muted`, borda `1px solid var(--border)`, `hover:border-border-strong hover:text-text`.
+- **Contador de resultados acessível:** elemento visível com **`aria-live="polite"`** (ex.: *"Mostrando 5 de 9 receitas"*), atualizado em tempo real a cada digitação ou troca de chip sem causar deslocamento de layout.
+
+#### C. Badges Discretas nos Cards de Receita
+- Os cards mantêm a estrutura limpa da Sprint 1 (`--surface`, borda `1px solid var(--border)`, `rounded-[var(--radius-card)]`), exibindo apenas marcadores pessoais serenos (lidos de `LocalUserState` com fallback seguro `RN-18`):
+  - **`Praticada`:** pílula compacta com fundo `--success-soft`, texto `--success`, borda `1px solid var(--border)` e ícone `CheckCircle2` (`14px`, `strokeWidth={1.75}`).
+  - **`Favorita`:** pílula ou indicador discreto com fundo `--accent-soft` (ou `--surface-elevated`), texto `--accent`, borda `1px solid var(--border)` e ícone `Bookmark` ou `Star` (`14px`, `strokeWidth={1.75}`).
+- **Zero gamificação pesada:** sem pontuação, percentuais competitivos, streaks ou ornamentos que compitam com o título, a sintaxe `JetBrains Mono` e a descrição prática da receita.
+
+#### D. Estados Vazios Orientativos (`UC2.1`)
+Ambos usam um único contêiner em `--surface` com borda `1px dashed var(--border-strong)`, `rounded-[var(--radius-card)]`, espaçamento generoso e tom paciente:
+1. **(a) Busca sem resultados:**
+   - Informa que nenhuma receita corresponde ao termo/filtro atual e oferece **chips clicáveis de termos populares** (`min-h-11`, borda `1px solid var(--border)`, fundo `--surface-elevated`, `font-medium`: `SOMA`, `MÉDIA`, `porcentagem`, `travar`) que preenchem imediatamente a busca ao clique, acompanhados do botão **`Limpar filtros`** (`min-h-11`).
+2. **(b) Filtro `Favoritas` vazio:**
+   - Exibe ícone discreto (`Bookmark` ou `Star`) em `--surface-elevated`, orientação acolhedora explicando como salvar receitas (*"Você ainda não favoritou nenhuma receita. Abra qualquer receita e clique em Favoritar para encontrá-la rápido aqui."*) e ação primária **`Ver todas as receitas`** (`min-h-11`, `--accent` / `--accent-contrast`) que restaura o filtro `Todas`.
+
+---
+
+## 7. Checklist de Verificação Visual para Componentes (Sprint 1+)
 1. Toda tela funciona em **Light Mode (padrão)** e **Dark Mode**, com contraste ≥ `4.5:1` em textos normais e placeholders.
 2. Zero rolagem horizontal no viewport `360px × 800px` e `375px × 812px` (`RNF-04`); tabelas extensas rolam apenas dentro do próprio contêiner com `overflow-x: auto`.
 3. Foco por teclado (`:focus-visible`) visível em 100% dos links, botões, filtros, controles da animação e células editáveis (`RNF-03`).

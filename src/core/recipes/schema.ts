@@ -61,6 +61,7 @@ export const spreadsheetChallengeSchema = z
     expectedValue: z.union([z.string(), z.number()]),
     numericTolerance: z.number().nonnegative().optional(),
     requireFormula: z.boolean(),
+    requireAbsoluteReference: z.boolean().optional(),
     acceptedFunctions: z.array(z.string().min(1)).optional(),
     hints: z.array(z.string().min(1)).min(1),
     solution: localizedFormulaSchema,

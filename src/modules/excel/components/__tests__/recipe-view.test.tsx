@@ -68,7 +68,7 @@ describe("RecipeView (piloto SOMA)", () => {
     await user.click(screen.getByRole("button", { name: /Próximo/i }));
     expect(screen.getByText("Passo 2 de 4")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /Reiniciar/i }));
+    await user.click(screen.getByRole("button", { name: /^Reiniciar$/i }));
     expect(screen.getByText("Passo 1 de 4")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /Ver dica/i }));
