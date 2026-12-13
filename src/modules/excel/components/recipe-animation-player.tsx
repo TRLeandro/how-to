@@ -135,7 +135,6 @@ export function RecipeAnimationPlayer({
         </div>
 
         <SpreadsheetGridPreview
-          mode="animation"
           columns={animation.columns}
           rows={animation.rows}
           cells={animation.cellsSnapshot}
@@ -224,6 +223,7 @@ export function RecipeAnimationPlayer({
             </div>
 
             <div
+              role="group"
               className="flex items-center gap-1.5"
               aria-label="Etapas da animação"
             >
