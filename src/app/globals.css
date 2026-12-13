@@ -81,6 +81,7 @@
   --focus-ring: var(--accent);
   --shadow-floating: 0 10px 28px -8px rgb(25 25 24 / 0.12),
     0 2px 6px -1px rgb(25 25 24 / 0.06);
+  --backdrop: rgb(0 0 0 / 0.4);
 
   --motion-fast: 160ms;
   --motion-normal: 220ms;
@@ -115,6 +116,7 @@
 
   --shadow-floating: 0 14px 32px -8px rgb(0 0 0 / 0.45),
     0 2px 8px -1px rgb(0 0 0 / 0.28);
+  --backdrop: rgb(0 0 0 / 0.6);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -143,6 +145,7 @@
 
     --shadow-floating: 0 14px 32px -8px rgb(0 0 0 / 0.45),
       0 2px 8px -1px rgb(0 0 0 / 0.28);
+    --backdrop: rgb(0 0 0 / 0.6);
   }
 }
 
