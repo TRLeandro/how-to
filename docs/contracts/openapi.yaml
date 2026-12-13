@@ -1,0 +1,183 @@
+openapi: 3.1.0
+info:
+  title: How To — API do MVP
+  version: 1.0.0
+  description: >-
+    Contrato OpenAPI 3.1 para os endpoints server-side do projeto How To (MVP).
+    Status: Proposto em 13/12/2026 (pré-implementação).
+servers:
+  - url: https://{subdomain}.{rootDomain}
+    description: Ambiente de produção (multi-subdomínio)
+    variables:
+      subdomain:
+        default: excel
+        enum: [excel, word, data]
+      rootDomain:
+        default: howto.example
+  - url: http://excel.localhost:3000
+    description: Desenvolvimento local
+
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Verifica a disponibilidade básica da aplicação
+      x-requirement-id: [RNF-06]
+      responses:
+        '200':
+          description: Aplicação operacional
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /api/chat:
+    post:
+      operationId: sendHelperChatMessage
+      summary: Envia uma pergunta ao Helper IA contextualizado na receita atual
+      description: >-
+        Valida a receita no catálogo do servidor, aplica rate limit por IP e
+        encaminha a conversa para o provedor LLM configurado (Google Gemini API)
+        sem expor credenciais ao navegador.
+      x-requirement-id: [RF-05, UC5.1, RN-14, RN-15, RN-16, RNF-02, RNF-06]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: Resposta didática do Helper IA
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+        '400':
+          $ref: '#/components/responses/ProblemBadRequest'
+        '404':
+          $ref: '#/components/responses/ProblemNotFound'
+        '429':
+          $ref: '#/components/responses/ProblemRateLimit'
+        '503':
+          $ref: '#/components/responses/ProblemServiceUnavailable'
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, timestamp]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        timestamp:
+          type: string
+          format: date-time
+
+    ChatMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+          minLength: 1
+          maxLength: 600
+
+    ChatRequest:
+      type: object
+      required: [subdomain, recipeSlug, formulaLocale, messages]
+      properties:
+        subdomain:
+          type: string
+          enum: [excel, word, data]
+        recipeSlug:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '^[a-z0-9-]+$'
+        formulaLocale:
+          type: string
+          enum: [pt-BR, en-US]
+        messages:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+
+    ChatResponse:
+      type: object
+      required: [reply, remainingHourly, remainingDaily]
+      properties:
+        reply:
+          type: string
+        remainingHourly:
+          type: integer
+          minimum: 0
+        remainingDaily:
+          type: integer
+          minimum: 0
+
+    ProblemDetails:
+      type: object
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        retryAfterSeconds:
+          type: integer
+          minimum: 1
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+
+  responses:
+    ProblemBadRequest:
+      description: Erro de validação na requisição
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ProblemNotFound:
+      description: Subdomínio inativo ou receita não encontrada no catálogo
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ProblemRateLimit:
+      description: Limite de mensagens por janela de tempo excedido
+      headers:
+        Retry-After:
+          description: Tempo em segundos até nova tentativa permitida
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+    ProblemServiceUnavailable:
+      description: Assistente temporariamente indisponível
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
