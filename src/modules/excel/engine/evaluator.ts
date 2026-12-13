@@ -25,6 +25,7 @@ import {
 
 interface CellAnalysis {
   usedFunctions: Set<CanonicalFunctionName>;
+  usedOperators: Set<string>;
   hasAbsoluteRef: boolean;
 }
 
@@ -63,6 +64,9 @@ function collectAstMetadata(node: ASTNode, analysis: CellAnalysis): void {
       collectAstMetadata(node.operand, analysis);
       return;
     case "binary":
+      if (node.operator === "&") {
+        analysis.usedOperators.add("&");
+      }
       collectAstMetadata(node.left, analysis);
       collectAstMetadata(node.right, analysis);
       return;
@@ -139,6 +143,7 @@ export function evaluateSpreadsheet(
   const targetAddress = normalizeCellAddress(challenge.targetCell);
   let targetAnalysis: CellAnalysis = {
     usedFunctions: new Set(),
+    usedOperators: new Set(),
     hasAbsoluteRef: false,
   };
 
@@ -258,6 +263,7 @@ export function evaluateSpreadsheet(
       if (address === targetAddress) {
         const analysis: CellAnalysis = {
           usedFunctions: new Set(),
+          usedOperators: new Set(),
           hasAbsoluteRef: false,
         };
         collectAstMetadata(ast, analysis);
@@ -412,9 +418,13 @@ export function evaluateSpreadsheet(
     const acceptedSet = new Set(
       challenge.acceptedFunctions.map((fn) => fn.toUpperCase()),
     );
-    const usedAccepted = Array.from(targetAnalysis.usedFunctions).some((fn) =>
-      acceptedSet.has(fn),
-    );
+    const usedAccepted =
+      Array.from(targetAnalysis.usedFunctions).some((fn) =>
+        acceptedSet.has(fn),
+      ) ||
+      Array.from(targetAnalysis.usedOperators).some((op) =>
+        acceptedSet.has(op),
+      );
     if (!usedAccepted) {
       return {
         evaluatedCells,

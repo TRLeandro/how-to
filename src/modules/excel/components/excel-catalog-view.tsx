@@ -39,10 +39,11 @@ const FILTER_OPTIONS: ReadonlyArray<{
   { value: "ALL", label: "Todas" },
   { value: "PRIMEIROS_PASSOS", label: "Primeiros Passos" },
   { value: "BASICO", label: "Básicas" },
+  { value: "INTERMEDIARIO", label: "Intermediárias" },
   { value: "FAVORITAS", label: "Favoritas" },
 ];
 
-const SUGGESTED_SEARCH_TERMS = ["SOMA", "MÉDIA", "porcentagem", "travar"];
+const SUGGESTED_SEARCH_TERMS = ["SOMA", "MÉDIA", "porcentagem", "travar", "PROCV"];
 
 export function ExcelCatalogView({ config, recipes }: ExcelCatalogViewProps) {
   const userState = useSyncExternalStore<LocalUserState>(
@@ -116,32 +117,19 @@ export function ExcelCatalogView({ config, recipes }: ExcelCatalogViewProps) {
         </div>
 
         <div className="mt-5 grid gap-4 md:grid-cols-3">
-          {config.categories.map((category) => {
-            const hasPublishedRecipes = recipes.some(
-              (recipe) => recipe.categoryId === category.id,
-            );
-
-            return (
-              <article
-                key={category.id}
-                className="rounded-[var(--radius-card)] border border-border bg-surface p-5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-base font-semibold text-text">
-                    {category.label}
-                  </h3>
-                  {!hasPublishedRecipes ? (
-                    <span className="rounded-full border border-border bg-surface-elevated px-2.5 py-0.5 text-xs font-medium text-text-muted">
-                      Chega na Sprint 3
-                    </span>
-                  ) : null}
-                </div>
-                <p className="mt-1.5 text-sm leading-relaxed text-text-muted">
-                  {category.description}
-                </p>
-              </article>
-            );
-          })}
+          {config.categories.map((category) => (
+            <article
+              key={category.id}
+              className="rounded-[var(--radius-card)] border border-border bg-surface p-5"
+            >
+              <h3 className="text-base font-semibold text-text">
+                {category.label}
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-text-muted">
+                {category.description}
+              </p>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -193,7 +181,7 @@ export function ExcelCatalogView({ config, recipes }: ExcelCatalogViewProps) {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Ex.: somar coluna, média, porcentagem, travar célula, máximo"
+                placeholder="Ex.: somar coluna, média, porcentagem, travar célula, PROCV"
                 className="min-h-12 w-full rounded-[var(--radius-control)] border border-border-strong bg-surface py-2.5 pl-10 pr-12 text-base text-text"
               />
               {query.length > 0 ? (
