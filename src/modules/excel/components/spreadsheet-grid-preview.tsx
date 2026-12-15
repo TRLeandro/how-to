@@ -23,7 +23,12 @@ export function SpreadsheetGridPreview({
   const cellMap = new Map(cells.map((cell) => [cell.address, cell]));
 
   return (
-    <div className="overflow-x-auto">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label="Prévia animada da planilha"
+      className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)]"
+    >
       <table
         aria-label="Prévia animada da planilha"
         className="w-full min-w-[300px] border-collapse text-sm"

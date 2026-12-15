@@ -88,6 +88,7 @@ export interface SpreadsheetChallenge {
   expectedValue: string | number;
   numericTolerance?: number;       // padrão 0.01 para decimais
   requireFormula: boolean;         // impede hardcoding (RN-11)
+  requireAbsoluteReference?: boolean; // exige uso de cifrão ($) na fórmula (ex.: $D$2)
   acceptedFunctions?: string[];    // nomes canônicos aceitos, ex.: ["SUM"]
   hints: string[];                 // dicas progressivas (mínimo 1)
   solution: LocalizedFormula;      // gabarito exibido sob demanda
@@ -140,7 +141,7 @@ export interface Recipe {
 
 - **Entrada:** grade atual (`Record<string, string | number>`), mapa de células editáveis e configuração do desafio (`SpreadsheetChallenge`).
 - **Saída determinística:**
-  - `evaluatedCells`: mapa `{ [address]: { displayValue, numericValue?, errorCode?, errorHintPtBR? } }`
+  - `evaluatedCells`: mapa `{ [address]: { displayValue, numericValue?, errorCode?, errorHintPtBR? } }` (onde `errorCode` pode ser `"#NOME?" | "#VALOR!" | "#DIV/0!" | "#REF!" | "#N/D" | "#ERRO!"`)
   - `challengeStatus`: `"IDLE" | "HARDCODED_VALUE" | "WRONG_RESULT" | "ERROR" | "COMPLETED"`
   - `feedbackMessage`: texto curto em PT-BR explicando o status atual.
 - **Invariantes:**

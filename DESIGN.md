@@ -1,8 +1,8 @@
 # DESIGN.md — Sistema de Design Editorial do How To
 
-**Versão:** 1.1 (Sprint 1 + Sprint 2)  
+**Versão:** 1.2 (Sprint 1 + Sprint 2 + Sprint 3)  
 **Última atualização:** 13/12/2026  
-**Fontes de verdade alinhadas:** [PRD-how-to.md](docs/PRD-how-to.md), [REGRAS_NEGOCIO.md](docs/REGRAS_NEGOCIO.md) (`RN-02`, `RN-03`, `RN-05`, `RN-07`–`RN-13`, `RNF-03`, `RNF-04`), [UC2.1](docs/casos-de-uso/rf-2/caso_de_uso_uc2.1.md), [UC4.1](docs/casos-de-uso/rf-4/caso_de_uso_uc4.1.md) e [plano-mvp-sprints.md](docs/sprints/plano-mvp-sprints.md) (`HT-03`, `HT-04`, `HT-06`, `HT-08`).
+**Fontes de verdade alinhadas:** [PRD-how-to.md](docs/PRD-how-to.md), [REGRAS_NEGOCIO.md](docs/REGRAS_NEGOCIO.md) (`RN-02`, `RN-03`, `RN-05`, `RN-07`–`RN-17`, `RNF-02`–`RNF-04`, `RNF-06`), [UC2.1](docs/casos-de-uso/rf-2/caso_de_uso_uc2.1.md), [UC4.1](docs/casos-de-uso/rf-4/caso_de_uso_uc4.1.md), [UC5.1](docs/casos-de-uso/rf-5/caso_de_uso_uc5.1.md), [helper-chat.md](docs/contracts/helper-chat.md) e [plano-mvp-sprints.md](docs/sprints/plano-mvp-sprints.md) (`HT-03`, `HT-04`, `HT-06`, `HT-08`, `HT-10`, `HT-13`).
 
 ---
 
@@ -210,20 +210,21 @@ A tabela preserva alinhamento à esquerda para rótulos textuais, alinhamento à
 
 ---
 
-### 6.2 Catálogo Buscável e Filtrável (`ExcelCatalogView` — `HT-08`, `RF-02`, `UC2.1`, `RN-05`)
+### 6.2 Catálogo Buscável e Filtrável (`ExcelCatalogView` — `HT-08`, `HT-10`, `RF-02`, `UC2.1`, `RN-05`)
 
-#### A. Campo de Busca em Destaque (`type="search"`)
+#### A. Campo de Busca em Destaque (`type="search"`) e Trilhas Publicadas (`HT-10`)
 - Rótulo explícito acima do campo (`label` visível ligado via `htmlFor`, ex.: *"O que você quer fazer no Excel?"*), nunca substituído apenas por placeholder.
 - Input `<input type="search">` com altura mínima confortável (`min-h-11` / `48px`), fundo `--surface`, borda `1px solid var(--border-strong)`, `rounded-[var(--radius-control)]`, ícone `Search` (`lucide-react`, `strokeWidth={1.75}`, `text-text-muted`) à esquerda e foco nítido (`--focus-ring`).
 - **Botão limpar (`X`):** exibido condicionalmente quando há termo digitado, com alvo de toque `min-h-11 min-w-11` (`44px`), ícone `X` e `aria-label="Limpar busca"`. O botão nativo de cancelar do navegador (`::-webkit-search-cancel-button`) é desabilitado no CSS base para evitar ícones duplicados.
-- **Placeholder orientativo em português cotidiano:** exemplos concretos de busca (`"Ex.: somar coluna, média, porcentagem, travar célula, PROCV"`), com `--text-muted` e `opacity: 1` garantindo contraste ≥ `4.5:1`.
+- **Placeholder orientativo em português cotidiano (Sprint 3 / `HT-10`):** inclui busca por funções intermediárias desde o exemplo inicial (`"Ex.: somar coluna, média, porcentagem, travar célula, PROCV"`), com `--text-muted` e `opacity: 1` garantindo contraste ≥ `4.5:1`.
+- **Trilhas de receitas sem badge provisório:** com a publicação das 5 receitas intermediárias (`SE`, `SOMASE`, `CONT.SE`, `PROCV`, `CONCAT`) na Sprint 3 (`HT-10`), todas as 3 trilhas (*Primeiros Passos*, *Fórmulas Básicas* e *Fórmulas Intermediárias*) passam a ter receitas publicadas, **removendo** o badge `"Chega na Sprint 3"` dos cards de trilha.
 
 #### B. Chips de Filtro e Contador Acessível
-- Faixa de chips em `flex flex-wrap gap-2` (`role="group"`, `aria-label="Filtrar receitas"`) sem rolagem horizontal em `360px` / `375px`: `Todas`, `Primeiros Passos`, `Básicas` *(além de `Intermediárias` conforme publicação)* e `Favoritas` (com ícone discreto `Bookmark` ou `Star`).
+- Faixa de chips em `flex flex-wrap gap-2` (`role="group"`, `aria-label="Filtrar receitas"`) sem rolagem horizontal em `360px` / `375px`: `Todas`, `Primeiros Passos`, `Básicas`, **`Intermediárias`** *(chip ativo na Sprint 3 com `HT-10`)* e `Favoritas` (com ícone discreto `Bookmark` ou `Star`).
 - Cada chip tem altura mínima **`min-h-11` (`44px`)**, `rounded-full`, borda `1px` e atributo **`aria-pressed`** explícito:
   - **Ativo (`aria-pressed="true"`):** fundo `--accent`, texto `--accent-contrast`, borda `1px solid var(--accent)`.
   - **Inativo (`aria-pressed="false"`):** fundo `--surface`, texto `--text-muted`, borda `1px solid var(--border)`, `hover:border-border-strong hover:text-text`.
-- **Contador de resultados acessível:** elemento visível com **`aria-live="polite"`** (ex.: *"Mostrando 5 de 9 receitas"*), atualizado em tempo real a cada digitação ou troca de chip sem causar deslocamento de layout.
+- **Contador de resultados acessível:** elemento visível com **`aria-live="polite"`** (ex.: *"Mostrando 5 de 14 receitas"*), atualizado em tempo real a cada digitação ou troca de chip sem causar deslocamento de layout.
 
 #### C. Badges Discretas nos Cards de Receita
 - Os cards mantêm a estrutura limpa da Sprint 1 (`--surface`, borda `1px solid var(--border)`, `rounded-[var(--radius-card)]`), exibindo apenas marcadores pessoais serenos (lidos de `LocalUserState` com fallback seguro `RN-18`):
@@ -234,14 +235,69 @@ A tabela preserva alinhamento à esquerda para rótulos textuais, alinhamento à
 #### D. Estados Vazios Orientativos (`UC2.1`)
 Ambos usam um único contêiner em `--surface` com borda `1px dashed var(--border-strong)`, `rounded-[var(--radius-card)]`, espaçamento generoso e tom paciente:
 1. **(a) Busca sem resultados:**
-   - Informa que nenhuma receita corresponde ao termo/filtro atual e oferece **chips clicáveis de termos populares** (`min-h-11`, borda `1px solid var(--border)`, fundo `--surface-elevated`, `font-medium`: `SOMA`, `MÉDIA`, `porcentagem`, `travar`) que preenchem imediatamente a busca ao clique, acompanhados do botão **`Limpar filtros`** (`min-h-11`).
+   - Informa que nenhuma receita corresponde ao termo/filtro atual e oferece **chips clicáveis de termos populares** (`min-h-11`, borda `1px solid var(--border)`, fundo `--surface-elevated`, `font-medium`: `SOMA`, `MÉDIA`, `porcentagem`, `travar`, `PROCV`) que preenchem imediatamente a busca ao clique (e restauram o filtro `Todas`), acompanhados do botão **`Limpar filtros`** (`min-h-11`).
 2. **(b) Filtro `Favoritas` vazio:**
    - Exibe ícone discreto (`Bookmark` ou `Star`) em `--surface-elevated`, orientação acolhedora explicando como salvar receitas (*"Você ainda não favoritou nenhuma receita. Abra qualquer receita e clique em Favoritar para encontrá-la rápido aqui."*) e ação primária **`Ver todas as receitas`** (`min-h-11`, `--accent` / `--accent-contrast`) que restaura o filtro `Todas`.
 
 ---
 
+## 6.3 Especificação Visual da Sprint 3 — Helper IA Contextual (`RecipeHelperChat` — `HT-13`, `RF-05`, `UC5.1`, `RN-17`, `RNF-06`)
+
+Na Sprint 3, a seção de dúvidas da página de receita deixa de ser uma lista informativa estática e ganha um **painel/drawer lateral editorial** em modo **Operate**, conectado ao endpoint `POST /api/chat`. A interface mantém o usuário concentrado na receita aberta — sem navegação para outra página, sem jargão de IA e sem simular respostas em caso de falha.
+
+#### A. Acionamento Contextual na Seção de Dúvidas (`RecipeView`)
+- Posicionado na seção *"Dúvidas frequentes sobre esta receita"* (abaixo de *Erros comuns*):
+  - **Botão principal `"Perguntar ao Helper IA"`:** botão explícito com altura **`min-h-11` (`44px`)**, fundo `--accent`, texto `--accent-contrast` (`hover:bg-accent-hover`), ícone `MessageSquare` (`lucide-react`, `strokeWidth={1.75}`), `rounded-[var(--radius-control)]`. Abre o drawer mantendo o foco gerenciado e armazena a referência do elemento acionador para retorno de foco ao fechar.
+  - **Chips/botões clicáveis de `suggestedQuestions`:** cada pergunta sugerida da receita (`recipe.suggestedQuestions`) renderiza como `<button type="button">` acessível (`min-h-11`, grade `sm:grid-cols-2 gap-2.5`, fundo `--surface`, borda `1px solid var(--border)`, `hover:border-border-strong hover:bg-surface-elevated`, ícone `HelpCircle` em `--accent`, texto alinhado à esquerda sem truncar).
+  - **Ação imediata ao clique:** acionar qualquer pergunta sugerida abre o drawer e **envia imediatamente** essa pergunta como mensagem do usuário, exibindo o estado de carregamento e preservando a sequência natural da conversa.
+
+#### B. Geometria do Drawer / Sheet, Semântica ARIA e Gestão de Foco
+- **Semântica de diálogo:** contêiner com `role="dialog"`, `aria-modal="true"` e `aria-labelledby` apontando para o título do cabeçalho do drawer.
+- **Backdrop:** sobreposição sutil atrás do painel (`bg-black/40` no Light Mode e `bg-black/60` no Dark Mode, sem `backdrop-filter` decorativo), clicável para fechar o drawer.
+- **Desktop (`>= 768px` / `md:`):** drawer lateral fixo à direita (`fixed inset-y-0 right-0 w-full max-w-lg`), fundo `--bg` (ou `--surface` com área de mensagens destacada), borda esquerda `1px solid var(--border)` e `--shadow-floating` restrito ao painel flutuante.
+- **Mobile (`375px` / `< 768px`):** sheet/drawer fluido ocupando a largura total com segurança (`fixed inset-0` ou bottom-sheet alto `inset-x-0 bottom-0 h-[92dvh] rounded-t-[var(--radius-card)]`), estruturado em coluna flexível (`h-[100dvh]`/`max-h-[92dvh]`) para manter cabeçalho e campo de digitação acessíveis mesmo com teclado virtual aberto e **zero overflow horizontal** em `360px` / `375px`.
+- **Fechamento e foco:**
+  - Botão de fechar **`X`** no canto superior direito do cabeçalho com **`min-h-11 min-w-11` (`44px × 44px`)**, `aria-label="Fechar Helper IA"`.
+  - Fecha também por clique no backdrop ou tecla **`Escape`**.
+  - **Focus trap + retorno de foco:** enquanto aberto, a navegação `Tab` / `Shift+Tab` permanece confinada ao diálogo; ao abrir, o foco move-se para dentro do drawer (botão fechar ou campo de mensagem); ao fechar, o foco retorna automaticamente ao botão/chip que acionou a abertura.
+
+#### C. Cabeçalho do Drawer e Transparência de Estado (`RN-17`)
+- **Topo do painel:** exibe o título editorial em `Source Serif 4` identificando o contexto (`Helper IA` + título da receita atual, ex.: `Helper IA · SOMA`), além de badge discreto com o idioma de fórmula ativo (`PT-BR` ou `EN`) ao lado do botão `X`.
+- **Nota transparente `RN-17`:** faixa fixa logo abaixo do título com o texto orientativo em português claro:
+  *"No MVP o Helper ainda não vê a mini-planilha — cole sua fórmula aqui para receber ajuda."*
+- **Estilo editorial limpo (§1.3):** fundo `--surface-elevated` (ou `--warning-soft` sereno), **borda uniforme `1px solid var(--border)`**, `rounded-[var(--radius-control)]`, padding confortável (`p-3`) e ícone `Info` (`16px`, `strokeWidth={1.75}`, `text-text-muted`). **Proibido** usar `border-left` grosso (`4px`) ou caixas de alerta chamativas.
+
+#### D. Mensagens, Histórico em Memória e Renderização Segura (`UC5.1`, `RNF-02`)
+- **Estado inicial contextualizado (`UC5.1` passo 1):** quando não há mensagens enviadas ainda na sessão, exibe uma saudação objetiva contextualizada à receita atual e botões compactos (`min-h-11`) com as `suggestedQuestions` dentro do próprio drawer para iniciar com 1 clique.
+- **Bolhas/mensagens leves em Light/Dark + `emerald`:**
+  - **Mensagem do aluno (`user`):** alinhada à direita (`max-w-[85%]`), fundo `--accent-soft`, texto `--text`, borda `1px solid var(--border-strong)`, `rounded-[var(--radius-card)]` (garantindo contraste ≥ `10:1` em Light e Dark no tema `emerald`).
+  - **Resposta do Helper (`assistant`):** alinhada à esquerda (`max-w-[92%]`), fundo `--surface`, texto `--text`, borda `1px solid var(--border)`, `rounded-[var(--radius-card)]`, com rótulo discreto `Helper IA` (`text-xs font-semibold text-accent`).
+  - Quebra segura de palavras e fórmulas longas (`break-words` / `overflow-wrap: anywhere`) para impedir vazamento horizontal em `375px`.
+- **Renderização segura sem HTML bruto (`RNF-02`):** proibição absoluta de `dangerouslySetInnerHTML`. O conteúdo textual é renderizado com segurança pelo React, convertendo apenas trechos inline delimitados por crases (`` `...` ``) para elementos `<code>` estilizados com **`font-mono` (`JetBrains Mono`)**, fundo `--surface-elevated`, borda `1px solid var(--border)`, `rounded-md` e `px-1.5 py-0.5`, preservando quebras de linha.
+- **Histórico mantido na mesma receita (`UC5.1` 1a):** fechar e reabrir o drawer na mesma receita (sem recarregar a página) mantém o histórico recente em memória visível no painel; o envio à API respeita o limite contratual das últimas 10 mensagens.
+
+#### E. Campo de Entrada (`<textarea>`), Contador, Validação, Carregamento e Cota
+- **Input `<textarea>`:** rótulo acessível explícito (`htmlFor`), altura confortável (`rows={2}`/`3`, sem crescer descontroladamente sobre as mensagens), fundo `--surface`, texto `--text`, borda `1px solid var(--border-strong)`, foco nítido (`--focus-ring`) e placeholder de alto contraste (`>= 4.5:1`, ex.: *"Cole sua fórmula ou escreva sua dúvida..."*).
+- **Contador explícito `X/600 caracteres`:** exibido continuamente junto ao campo com `tabular-nums`:
+  - `0–539`: `text-text-muted`.
+  - `540–600`: `text-warning font-medium` (aviso visual sereno de aproximação do limite).
+  - `> 600`: `text-danger font-semibold` com borda do `<textarea>` em `border-danger` e mensagem inline ligada por `aria-describedby`.
+- **Validação sem perda de texto (`UC5.1` 2a):** tentar enviar mensagem vazia (somente espaços) ou com `> 600` caracteres bloqueia a requisição e exibe instrução clara junto ao campo **sem apagar nem truncar** o conteúdo digitado pelo usuário.
+- **Botão `Enviar`:** altura mínima **`min-h-11` (`44px`)**, fundo `--accent`, texto `--accent-contrast` (`hover:bg-accent-hover`), ícone `SendHorizontal` (`strokeWidth={1.75}`) e rótulo `Enviar` visível. Fica explicitamente desabilitado durante o envio ou durante bloqueio por cota `429`.
+- **Indicador discreto de carregamento:** enquanto aguarda `POST /api/chat`, exibe aviso discreto na lista de mensagens (`role="status"`, `aria-live="polite"`, ex.: *"Helper IA está escrevendo..."*) e estado ocupado no botão sem saltos de layout.
+- **Indicador discreto de cota restante:** exibido apenas quando a cota estiver baixa (`remainingHourly <= 5` ou `remainingDaily <= 10`, conforme `ChatResponseDTO`), em linha serena acima do compositor (`text-xs text-text-muted` ou `--warning-soft` com borda `1px solid var(--border)`, ex.: *"Restam 4 perguntas nesta hora e 10 hoje."*).
+
+#### F. Estados de Erro RFC 7807 e Resiliência (`RNF-06`, `helper-chat.md`)
+Todos os estados de erro usam `role="alert"` (ou `aria-live="assertive"` apenas quando ação imediata é necessária), **borda uniforme `1px solid var(--border)`** (nunca `border-left` grosso) e ícones `lucide-react` (`strokeWidth={1.75}`). **Nunca** mascaram falha como resposta falsa da IA:
+- **`400` (`validation-error`):** exibe a mensagem de validação junto ao campo (`--danger-soft`, texto `--danger` / `--text`), preservando o texto digitado no `<textarea>` para correção.
+- **`404` (`recipe-not-found`):** exibe aviso discreto de contexto de receita inválido sem travar a página nem a mini-planilha.
+- **`429` (`rate-limit-exceeded`):** exibe faixa acolhedora em `--warning-soft` com ícone `Clock`, informando o tempo de espera retornado por `retryAfterSeconds` (ex.: *"Você atingiu o limite temporário de perguntas. Aguarde X minutos para tentar novamente."*) e **desabilita temporariamente o envio** enquanto o limite estiver ativo, mantendo o texto do usuário intacto.
+- **`503` / erro de rede / timeout (`assistant-unavailable`):** exibe faixa clara em `--danger-soft` com ícone `AlertCircle` explicando a indisponibilidade momentânea e oferecendo o botão **`"Tentar novamente"`** (`min-h-11`, fundo `--surface`, borda `1px solid var(--border-strong)`, `text-text hover:border-accent`) para reenviar a mensagem sem exigir redigitação — mantendo animação, receita e mini-planilha 100% operacionais (`RNF-06`).
+
+---
+
 ## 7. Checklist de Verificação Visual para Componentes (Sprint 1+)
-1. Toda tela funciona em **Light Mode (padrão)** e **Dark Mode**, com contraste ≥ `4.5:1` em textos normais e placeholders.
-2. Zero rolagem horizontal no viewport `360px × 800px` e `375px × 812px` (`RNF-04`); tabelas extensas rolam apenas dentro do próprio contêiner com `overflow-x: auto`.
-3. Foco por teclado (`:focus-visible`) visível em 100% dos links, botões, filtros, controles da animação e células editáveis (`RNF-03`).
-4. `prefers-reduced-motion: reduce` desativa transições decorativas e mantém a troca passo a passo das células imediata e legível.
+1. Toda tela e drawer funcionam em **Light Mode (padrão)** e **Dark Mode**, com contraste ≥ `4.5:1` em textos normais, placeholders, contadores, chips e alertas.
+2. Zero rolagem horizontal no viewport `360px × 800px` e `375px × 812px` (`RNF-04`), inclusive com o drawer do Helper IA aberto; tabelas extensas rolam apenas dentro do próprio contêiner com `overflow-x: auto`.
+3. Foco por teclado (`:focus-visible`) visível em 100% dos links, botões, filtros, controles da animação, células editáveis e controles do drawer (`focus trap`, `Escape` e retorno de foco ao acionador) (`RNF-03`).
+4. `prefers-reduced-motion: reduce` desativa transições decorativas (incluindo abertura/fechamento do drawer) e mantém a troca passo a passo das células imediata e legível.

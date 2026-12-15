@@ -6,9 +6,8 @@ import {
   ArrowLeft,
   Bookmark,
   CheckCircle2,
-  HelpCircle,
-  MessageSquare,
 } from "lucide-react";
+import { RecipeHelperChat } from "@/core/chat/recipe-helper-chat";
 import { LEVEL_LABELS } from "@/core/recipes/labels";
 import type { Recipe } from "@/core/recipes/schema";
 import {
@@ -167,11 +166,11 @@ export function RecipeView({ recipe, categoryLabel }: RecipeViewProps) {
         </div>
 
         {syntaxText ? (
-          <div className="flex flex-wrap items-center gap-3 text-sm text-text-muted">
+          <div className="flex min-w-0 flex-wrap items-center gap-3 text-sm text-text-muted">
             <span>
               Fórmula no idioma {locale === "pt-BR" ? "PT-BR" : "EN"}:
             </span>
-            <code className="rounded-md border border-border bg-surface-elevated px-2.5 py-1 font-mono text-sm font-semibold text-accent">
+            <code className="max-w-full whitespace-normal [overflow-wrap:anywhere] rounded-md border border-border bg-surface-elevated px-2.5 py-1 font-mono text-sm font-semibold text-accent">
               {syntaxText}
             </code>
           </div>
@@ -200,8 +199,8 @@ export function RecipeView({ recipe, categoryLabel }: RecipeViewProps) {
               Sintaxe (
               {locale === "pt-BR" ? "Excel em Português" : "Excel in English"})
             </p>
-            <p className="mt-2">
-              <code className="inline-block rounded-md border border-border bg-surface-elevated px-3 py-1.5 font-mono text-base font-semibold text-accent">
+            <p className="mt-2 min-w-0">
+              <code className="inline-block max-w-full whitespace-normal [overflow-wrap:anywhere] rounded-md border border-border bg-surface-elevated px-3 py-1.5 font-mono text-base font-semibold text-accent">
                 {syntaxText}
               </code>
             </p>
@@ -236,7 +235,7 @@ export function RecipeView({ recipe, categoryLabel }: RecipeViewProps) {
       {/* Bloco 3 — Mini-Planilha Interativa */}
       {spreadsheetPlayground ? (
         <SpreadsheetPlayground
-          key={recipeKey}
+          key={`playground-${recipeKey}`}
           recipeKey={recipeKey}
           challenge={spreadsheetPlayground}
           locale={locale}
@@ -246,43 +245,12 @@ export function RecipeView({ recipe, categoryLabel }: RecipeViewProps) {
       {/* Erros comuns (RN-06) */}
       <RecipeCommonErrors commonErrors={recipe.commonErrors} />
 
-      {/* Perguntas sugeridas para o futuro Helper IA */}
-      <section aria-labelledby="questions-heading" className="space-y-4 pt-8">
-        <div className="flex items-center gap-2.5">
-          <MessageSquare
-            className="h-5 w-5 shrink-0 text-accent"
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
-          <h2
-            id="questions-heading"
-            className="font-serif text-xl font-semibold tracking-tight text-text"
-          >
-            Dúvidas frequentes sobre esta receita
-          </h2>
-        </div>
-
-        <p className="text-sm text-text-muted">
-          Perguntas preparadas para o Helper IA contextual que será conectado na
-          Sprint 3:
-        </p>
-
-        <ul className="grid gap-2.5 sm:grid-cols-2">
-          {recipe.suggestedQuestions.map((question) => (
-            <li
-              key={question}
-              className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-border bg-surface p-3.5 text-sm text-text"
-            >
-              <HelpCircle
-                className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span>{question}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* Helper IA Contextual (HT-13 / RF-05 / UC5.1) */}
+      <RecipeHelperChat
+        key={`helper-${recipeKey}`}
+        recipe={recipe}
+        locale={locale}
+      />
     </main>
   );
 }

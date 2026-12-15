@@ -77,6 +77,37 @@ describe("user-state (howto:user-state:v1)", () => {
     vi.resetModules();
   });
 
+  it("faz degradação segura mantendo o estado em memória em leituras subsequentes quando setItem lança QuotaExceededError (HT-11 / RN-18)", async () => {
+    vi.resetModules();
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Quota exceeded", "QuotaExceededError");
+    });
+
+    const isolatedModule = await import("@/core/storage/user-state");
+    expect(isolatedModule.readLocalUserState()).toEqual(DEFAULT_USER_STATE);
+
+    const written = isolatedModule.writeLocalUserState({
+      theme: "dark",
+      formulaLocale: "en-US",
+      favorites: ["excel:soma"],
+      completedRecipes: ["excel:soma"],
+    });
+
+    const expectedState = {
+      schemaVersion: 1,
+      theme: "dark",
+      formulaLocale: "en-US",
+      favorites: ["excel:soma"],
+      completedRecipes: ["excel:soma"],
+    };
+
+    expect(written).toEqual(expectedState);
+    expect(isolatedModule.readLocalUserState()).toEqual(expectedState);
+    expect(isolatedModule.readLocalUserState()).toEqual(expectedState);
+
+    vi.resetModules();
+  });
+
   it("notifica assinantes via subscribeUserState em eventos storage relevantes e remove listener ao desinscrever", () => {
     const listener = vi.fn();
     const unsubscribe = subscribeUserState(listener);

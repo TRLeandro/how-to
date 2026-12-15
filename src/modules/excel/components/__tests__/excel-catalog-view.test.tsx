@@ -16,22 +16,22 @@ describe("ExcelCatalogView (HT-08)", () => {
     window.localStorage.clear();
   });
 
-  it("exibe todas as 9 receitas, busca sem acento e limpa busca", async () => {
+  it("exibe todas as 14 receitas, busca sem acento e limpa busca", async () => {
     const user = userEvent.setup();
     render(<ExcelCatalogView config={excelConfig} recipes={EXCEL_RECIPES} />);
 
-    expect(screen.getByText("Mostrando 9 de 9 receitas")).toBeInTheDocument();
+    expect(screen.getByText("Mostrando 14 de 14 receitas")).toBeInTheDocument();
 
     const searchInput = screen.getByLabelText("O que você quer fazer no Excel?");
     await user.type(searchInput, "media");
 
-    expect(screen.getByText("Mostrando 1 de 9 receitas")).toBeInTheDocument();
+    expect(screen.getByText("Mostrando 1 de 14 receitas")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Como calcular a média no Excel" }),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Limpar busca" }));
-    expect(screen.getByText("Mostrando 9 de 9 receitas")).toBeInTheDocument();
+    expect(screen.getByText("Mostrando 14 de 14 receitas")).toBeInTheDocument();
   });
 
   it("filtra por nível, favoritas e exibe estados vazios orientativos (UC2.1)", async () => {
@@ -43,7 +43,7 @@ describe("ExcelCatalogView (HT-08)", () => {
     });
     await user.click(primeirosChip);
     expect(primeirosChip).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("Mostrando 4 de 9 receitas")).toBeInTheDocument();
+    expect(screen.getByText("Mostrando 4 de 14 receitas")).toBeInTheDocument();
 
     const favoritasChip = screen.getByRole("button", { name: "Favoritas" });
     await user.click(favoritasChip);
@@ -54,7 +54,7 @@ describe("ExcelCatalogView (HT-08)", () => {
     await user.click(
       screen.getByRole("button", { name: "Ver todas as receitas" }),
     );
-    expect(screen.getByText("Mostrando 9 de 9 receitas")).toBeInTheDocument();
+    expect(screen.getByText("Mostrando 14 de 14 receitas")).toBeInTheDocument();
 
     const searchInput = screen.getByLabelText("O que você quer fazer no Excel?");
     await user.type(searchInput, "xyz123");
@@ -76,5 +76,33 @@ describe("ExcelCatalogView (HT-08)", () => {
 
     expect(screen.getByText("Praticada")).toBeInTheDocument();
     expect(screen.getByText("Favorita")).toBeInTheDocument();
+  });
+
+  it("filtra por Intermediárias (5 de 14 receitas), busca por PROCV/VLOOKUP/juntar colunas e oculta badge de Sprint 3 (HT-10)", async () => {
+    const user = userEvent.setup();
+    render(<ExcelCatalogView config={excelConfig} recipes={EXCEL_RECIPES} />);
+
+    expect(screen.queryByText("Chega na Sprint 3")).not.toBeInTheDocument();
+
+    const intermediariasChip = screen.getByRole("button", {
+      name: "Intermediárias",
+    });
+    await user.click(intermediariasChip);
+    expect(intermediariasChip).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("Mostrando 5 de 14 receitas")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Todas" }));
+
+    const searchInput = screen.getByLabelText("O que você quer fazer no Excel?");
+    await user.type(searchInput, "PROCV");
+    expect(screen.getByText("Mostrando 1 de 14 receitas")).toBeInTheDocument();
+
+    await user.clear(searchInput);
+    await user.type(searchInput, "VLOOKUP");
+    expect(screen.getByText("Mostrando 1 de 14 receitas")).toBeInTheDocument();
+
+    await user.clear(searchInput);
+    await user.type(searchInput, "juntar colunas");
+    expect(screen.getByText("Mostrando 1 de 14 receitas")).toBeInTheDocument();
   });
 });

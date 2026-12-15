@@ -75,11 +75,8 @@ export function readLocalUserState(): LocalUserState {
   }
 
   if (storageWriteBlocked) {
-    if (raw !== null) {
-      cachedSnapshot = memoryFallbackState;
-      return memoryFallbackState;
-    }
-    storageWriteBlocked = false;
+    cachedSnapshot = memoryFallbackState;
+    return memoryFallbackState;
   }
 
   if (raw === cachedRawJson) {
@@ -136,7 +133,7 @@ export function writeLocalUserState(
   };
 
   const validated = localUserStateSchema.safeParse(candidate);
-  const nextState = validated.success ? validated.data : DEFAULT_USER_STATE;
+  const nextState = validated.success ? validated.data : current;
   const serialized = JSON.stringify(nextState);
 
   memoryFallbackState = nextState;
